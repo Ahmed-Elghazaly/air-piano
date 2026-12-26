@@ -4,7 +4,7 @@
 
 ![Ghost hands playing Minuet in G: light ribbons rise from the keys as notes are struck](docs/images/hero.jpg)
 
-**[Try the demo page](https://claude.ai/artifact/D2rnagjcggkh9UVedmr6wc)** (that page runs in a sandboxed frame that blocks cameras, so it opens on the ghost-hands demo, keyboard and touch; run it locally for the camera, see [Quick start](#quick-start)).
+**[Open the live site](https://ahmed-elghazaly.github.io/air-piano/)**: it works on a phone or laptop, camera included, because it is served over https.
 
 No server, no uploads, no samples. Hand tracking runs on your device with MediaPipe; every sound is synthesised from a small physical model; the page's security policy stops it talking to anything but its own origin.
 
