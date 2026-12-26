@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#06070f" />
+    <meta
+      name="description"
+      content="A piano you play in thin air. Your camera tracks your hands in the browser and every finger tap plays a note. Nothing is uploaded."
+    />
+    <title>Thin Air · a piano you play in the air</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/index-BRvXPUpG.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DhD5jMUq.css">
+  </head>
+  <body>
+    <div id="app" data-mode="intro" data-camera="off" data-notes="0" data-hands="0">
+      <canvas id="stage" role="img" aria-label="Piano keyboard, your tracked hands and the notes you play"></canvas>
+
+      <header class="bar">
+        <div class="brand" aria-label="Thin Air">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M6 22V9M12 22V6M18 22V9M24 22V12" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            <path d="M3 26h26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55" />
+          </svg>
+          <span>Thin Air</span>
+        </div>
+
+        <div class="dock" role="toolbar" aria-label="Sound and keyboard">
+          <label class="field">
+            <span class="sr-only">Instrument</span>
+            <select id="instrument" aria-label="Instrument"></select>
+          </label>
+          <label class="field">
+            <span class="sr-only">Keyboard</span>
+            <select id="layout" aria-label="Keyboard layout"></select>
+          </label>
+          <label class="field" id="rootField" hidden>
+            <span class="sr-only">Key</span>
+            <select id="root" aria-label="Scale root"></select>
+          </label>
+          <div class="group" role="group" aria-label="Octave">
+            <button id="octDown" class="icon" type="button" aria-label="Octave down" title="Octave down (Z)">−</button>
+            <span id="octLabel" class="readout" aria-live="polite">C3</span>
+            <button id="octUp" class="icon" type="button" aria-label="Octave up" title="Octave up (X)">+</button>
+          </div>
+          <button id="sustain" type="button" aria-pressed="false" title="Sustain pedal (hold Space)">Sustain</button>
+          <button id="record" type="button" aria-pressed="false" title="Record a take (R)">
+            <span class="dot" aria-hidden="true"></span><span class="label">Record</span>
+          </button>
+          <div id="takeTools" class="group" role="group" aria-label="Last take" hidden>
+            <button id="playTake" type="button" title="Play the last take back">Play take</button>
+            <button id="saveMidi" type="button" title="Download the take as a MIDI file">MIDI</button>
+            <button id="saveWav" type="button" title="Download the take as audio">WAV</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="cameraBtn" class="primary" type="button">Start camera</button>
+          <button id="demoBtn" type="button">Demo</button>
+          <button
+            id="settingsBtn"
+            class="icon"
+            type="button"
+            aria-label="Settings"
+            aria-expanded="false"
+            aria-controls="settings"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+              <circle cx="16" cy="7" r="2.2" />
+              <circle cx="10" cy="17" r="2.2" />
+            </svg>
+          </button>
+          <button id="helpBtn" class="icon" type="button" aria-label="How to play" title="How to play (?)">?</button>
+        </div>
+      </header>
+
+      <p id="hint" class="hint" role="status" aria-live="polite"></p>
+
+      <div id="demoBar" class="demo-bar" hidden>
+        <p>
+          <strong id="demoTitle">Ode to Joy</strong> <span id="demoComposer"></span
+          ><span class="sub">Ghost hands, played through the same gesture detector your hands use.</span>
+        </p>
+        <div class="group">
+          <button id="demoNext" type="button">Next piece</button>
+          <button id="demoStop" type="button">Stop</button>
+        </div>
+      </div>
+
+      <section id="intro" class="overlay" aria-labelledby="introTitle">
+        <div class="card">
+          <h1 id="introTitle">Thin Air</h1>
+          <p class="tagline">A piano you play in thin air.</p>
+          <p>
+            Your camera follows both hands, right here in the browser. Hover over a key, tap a finger down like you're
+            tapping a table, and hear the note. Hold the finger down to hold the note.
+          </p>
+          <div class="cta">
+            <button id="introCamera" class="primary big" type="button">Play with my hands</button>
+            <button id="introDemo" class="big" type="button">Watch the ghost hands play</button>
+            <button id="introKeys" class="link" type="button">Just use my keyboard or touch</button>
+          </div>
+          <div id="camError" class="problem" role="alert" hidden>
+            <strong id="camErrorTitle"></strong>
+            <p id="camErrorBody"></p>
+          </div>
+          <p class="fineprint">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 4 6v6c0 4.4 3.4 8.4 8 9 4.6-.6 8-4.6 8-9V6z" />
+            </svg>
+            Video never leaves your device. Best in good light, hands about an arm's length from the camera.
+          </p>
+        </div>
+      </section>
+
+      <section id="help" class="overlay" aria-labelledby="helpTitle" hidden>
+        <div class="card wide">
+          <button class="close icon" type="button" data-close aria-label="Close">×</button>
+          <h2 id="helpTitle">How to play</h2>
+          <ol class="steps">
+            <li>
+              <strong>Raise both hands</strong>, palms towards the camera, fingers up. A skeleton appears on each.
+            </li>
+            <li>
+              <strong>Aim</strong> by moving a hand left and right. The ring on each fingertip glows in the colour of
+              the key below it.
+            </li>
+            <li>
+              <strong>Tap</strong> a finger forward and down, quickly, like tapping a table. The ring fills as you bend;
+              a full ring plays. Tap harder for louder.
+            </li>
+            <li>
+              <strong>Hold</strong> the finger bent to hold the note; straighten it to let go. Use several fingers for
+              chords.
+            </li>
+            <li>
+              <strong>Black keys</strong>: on the piano layout, raise your hand above the dotted line. Or choose a
+              scale, where every pad is in key.
+            </li>
+          </ol>
+          <h3>Keys</h3>
+          <dl class="keys">
+            <dt><kbd>A</kbd>–<kbd>;</kbd> and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>…</dt>
+            <dd>Play, like a piano (scales: the home row, then the row above)</dd>
+            <dt><kbd>Space</kbd></dt>
+            <dd>Sustain pedal, while held</dd>
+            <dt><kbd>Z</kbd> <kbd>X</kbd> or <kbd>←</kbd> <kbd>→</kbd></dt>
+            <dd>Octave down / up</dd>
+            <dt><kbd>R</kbd></dt>
+            <dd>Start or stop recording (piano layout)</dd>
+            <dt><kbd>?</kbd> <kbd>`</kbd> <kbd>Esc</kbd></dt>
+            <dd>This help, tracking diagnostics, close</dd>
+          </dl>
+          <p class="fineprint">
+            Hand tracking: MediaPipe Hand Landmarker, running on your device. Sounds: synthesised in the browser, no
+            samples.
+          </p>
+        </div>
+      </section>
+
+      <aside id="settings" class="panel" aria-label="Settings" hidden>
+        <button class="close icon" type="button" data-close aria-label="Close settings">×</button>
+        <h2>Settings</h2>
+        <label class="row">
+          <span>Keys across the screen</span>
+          <select id="range">
+            <option value="auto">Fit the screen</option>
+            <option value="8">8 (one octave)</option>
+            <option value="11">11</option>
+            <option value="15">15 (two octaves)</option>
+            <option value="22">22 (three octaves)</option>
+          </select>
+        </label>
+        <label class="row slider">
+          <span>Tap sensitivity <output id="sensOut"></output></span>
+          <input id="sensitivity" type="range" min="0" max="1" step="0.05" />
+        </label>
+        <label class="row slider">
+          <span>Reverb <output id="revOut"></output></span>
+          <input id="reverb" type="range" min="0" max="1" step="0.05" />
+        </label>
+        <label class="row check"><input id="useThumbs" type="checkbox" /> <span>Play with thumbs too</span></label>
+        <label class="row check"><input id="showCamera" type="checkbox" /> <span>Show the camera image</span></label>
+        <label class="row check"><input id="showSkeleton" type="checkbox" /> <span>Show hand skeletons</span></label>
+        <label class="row check"><input id="showLabels" type="checkbox" /> <span>Name every key</span></label>
+        <button id="diagBtn" type="button" class="link">Show tracking diagnostics</button>
+      </aside>
+
+      <pre id="diag" class="diag" aria-live="off" hidden></pre>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </div>
+  </body>
+</html>
